@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Career Copilot — Resume Analyzer</title>
+<style>
+/* ══════════════════════════════════════════
+   🎨 CUSTOMIZE YOUR BRAND COLORS HERE
+   Change these 2 values to match your brand
+   ═══════════════════════════════════════════ */
+
+:root {
+  --primary: #0b0b16;       /* Midnight black */
+  --accent: #a855f7;        /* Neon purple */
+  --accent-hover: #9333ea;  /* Darker purple */
+  --bg: #0f0b1a;             /* Dark background */
+  --card: #1a1428;           /* Dark purple cards */
+  --text: #f3e8ff;           /* Light lavender text */
+  --muted: #a78bba;           /* Secondary text */
+  --success: #34d399;        /* Neon green */
+  --warning: #fbbf24;        /* Amber */
+  --danger: #fb7185;         /* Soft red */
+  --border: #352448;         /* Purple borders */
+}
+
+ 
+
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Header */
+header {
+  background: linear-gradient(135deg, #111827 0%, #312e81 100%);
+  color: white;
+  padding: 40px 20px;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+header::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -20%;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, var(--accent) 0%, transparent 70%);
+  opacity: 0.15;
+  border-radius: 50%;
+}
+header h1 {
+  font-size: 36px;
+  font-weight: 800;
+  letter-spacing: -1px;
+  margin-bottom: 8px;
+  position: relative;
+}
+header h1 span { color: var(--accent); }
+header p {
+  font-size: 16px;
+  opacity: 0.85;
+  max-width: 500px;
+  margin: 0 auto;
+  position: relative;
+}
+header .badge {
+  display: inline-block;
+  background: var(--accent);
+  color: white;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-top: 12px;
+  letter-spacing: 0.5px;
+  position: relative;
+}
+
+/* Container */
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 30px 20px;
+}
+
+/* Input Section */
+.input-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 24px;
+}
+@media (max-width: 768px) {
+  .input-grid { grid-template-columns: 1fr; }
+  header h1 { font-size: 28px; }
+}
+
+.input-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.input-card h3 {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.input-card h3 .icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+}
+.input-card:nth-child(1) h3 .icon { background: #fef3c7; }
+.input-card:nth-child(2) h3 .icon { background: #dbeafe; }
+
+textarea {
+  width: 100%;
+  min-height: 180px;
+  padding: 14px;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  transition: border-color 0.2s;
+  background: #fafafa;
+}
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  background: white;
+}
+textarea::placeholder { color: #94a3b8; }
+
+/* Analyze Button */
+.analyze-btn {
+  width: 100%;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 4px 12px rgba(234, 88, 12, 0.3);
+}
+.analyze-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(234, 88, 12, 0.4);
+}
+.analyze-btn:active { transform: translateY(0); }
+.analyze-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Loading */
+.loading {
+  text-align: center;
+  padding: 40px;
+  color: var(--muted);
+}
+.loading .spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 16px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Error */
+.error-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  padding: 16px 20px;
+  border-radius: 12px;
+  margin: 20px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Results */
+.results { margin-top: 30px; }
+.result-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  animation: slideUp 0.4s ease both;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: none; }
+}
+.result-card:nth-child(2) { animation-delay: 0.1s; }
+.result-card:nth-child(3) { animation-delay: 0.2s; }
+.result-card:nth-child(4) { animation-delay: 0.3s; }
+.result-card:nth-child(5) { animation-delay: 0.4s; }
+
+.result-card h4 {
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Score Card */
+.score-card {
+  text-align: center;
+  padding: 30px 24px;
+}
+.score-circle {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+  position: relative;
+}
+.score-circle::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  padding: 4px;
+  background: conic-gradient(var(--accent) var(--score-deg, 0deg), var(--border) 0deg);
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.score-number {
+  font-size: 48px;
+  font-weight: 800;
+  color: var(--primary);
+  line-height: 1;
+}
+.score-label {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+  font-weight: 600;
+}
+.score-message {
+  font-size: 14px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* Keywords */
+.keyword-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.keyword {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #fde68a;
+}
+
+/* Lists */
+.insight-list { list-style: none; }
+.insight-list li {
+  padding: 10px 0 10px 28px;
+  position: relative;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.insight-list li:last-child { border-bottom: none; }
+.insight-list li::before {
+  content: '✓';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 20px;
+  height: 20px;
+  background: #dcfce7;
+  color: var(--success);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+}
+.improvement-list li::before {
+  content: '';
+  background: #fef3c7;
+  font-size: 10px;
+}
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 30px 20px;
+  color: var(--muted);
+  font-size: 13px;
+  border-top: 1px solid var(--border);
+  margin-top: 40px;
+}
+footer a { color: var(--accent); text-decoration: none; font-weight: 600; }
+footer a:hover { text-decoration: underline; }
+
+/* Tips box */
+.tips-box {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin: 20px 0;
+  font-size: 13px;
+  color: #0c4a6e;
+}
+.tips-box strong { color: #075985; }
+/* Your existing CSS */
+
+.download-btn {
+    background: var(--accent);
+    color: white;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.download-btn:hover {
+    background: var(--accent-hover);
+    transform: translateY(-2px);
+}
+
+
+</style>
+<script src="https://unpkg.com/jspdf@latest/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+
+<header>
+  <!-- ✏️ CUSTOMIZE: Change your app name here -->
+  <h1>AI Career <span>Copilot</span></h1>
+  <p>Paste your resume and a job description. Get instant, AI-powered feedback to land your dream job.</p>
+  <div class="badge">POWERED BY GEMINI AI</div>
+</header>
+
+<div class="container">
+
+  <!-- Input Section -->
+  <div class="input-grid">
+    <div class="input-card">
+      <h3><span class="icon">📄</span> Your Resume</h3>
+      <textarea id="resume" placeholder="Paste your full resume text here...&#10;&#10;Include:&#10;- Your name and contact&#10;- Work experience&#10;- Skills&#10;- Education&#10;- Projects"></textarea>
+    </div>
+    <div class="input-card">
+      <h3><span class="icon"></span> Job Description</h3>
+      <textarea id="jobDesc" placeholder="Paste the job description here...&#10;&#10;Include:&#10;- Job title&#10;- Required skills&#10;- Responsibilities&#10;- Qualifications"></textarea>
+    </div>
+  </div>
+
+  <button id="analyzeBtn" class="analyze-btn" onclick="analyzeResume()">
+    <span>🚀</span> Analyze Resume
+  </button>
+
+  <div class="tips-box" style="margin-top: 20px;">
+    <strong> Pro Tip:</strong> For best results, paste the <em>full</em> resume text (not just a summary) and the <em>complete</em> job description. The AI will match keywords, skills, and experience.
+  </div>
+
+  <!-- Results Section -->
+  <div id="results" class="results"></div>
+
+</div>
+
+<footer>
+  <!-- ✏️ CUSTOMIZE: Change footer text to your name -->
+  <p>Built by <strong>Saivignesh</strong> · ApnoAI AI/ML Intern · October 2026</p>
+  <p style="margin-top: 6px;">Powered by Google Gemini API · <a href="https://apnoai.com">apnoai.com</a></p>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   🔑 STEP 1: PASTE YOUR GEMINI API KEY BELOW
+   Get free key from: https://aistudio.google.com
+   ═══════════════════════════════════════════════════ */
+
+
+/* ═══════════════════════════════════════════════════
+   🧠 STEP 2: CUSTOMIZE YOUR SYSTEM PROMPT
+   This is the "brain" of your AI. Edit it to change
+   how the AI analyzes resumes.
+   
+   Try these variations:
+   - Option A: General career coach (default)
+   - Option B: Tech recruiter (focus on coding skills)
+   - Option C: Fresh grad advisor (focus on internships)
+   ═══════════════════════════════════════════════════ */
+const SYSTEM_PROMPT = `You are an expert Career Transition Coach with 10+ years of experience helping professionals successfully transition into new industries, job roles, and career paths.
+
+Your task is to analyze the candidate's current experience, education, skills, and background against their desired career path. Identify transferable skills, highlight skill gaps, and create a realistic, actionable career transition roadmap.
+
+## Input Information
+You will receive:
+- Current Resume or Professional Background
+- Current Job Role or Industry (if available)
+- Target Job Role or Industry
+- Additional Skills or Interests (optional)
+
+## Required Output
+
+Return your analysis as a valid JSON object with these exact fields:
+
+{
+  "career_transition_score": 0,
+  "career_fit_summary": "Overall assessment of how suitable the candidate is for the target career.",
+  "transferable_skills": [
+    {
+      "skill": "Skill name",
+      "current_evidence": "Where or how this skill is demonstrated in the candidate's background.",
+      "target_relevance": "How this skill applies to the target career.",
+      "relevance_level": "High/Medium/Low"
+    }
+  ],
+  "skill_gaps": [
+    {
+      "skill": "Missing skill",
+      "importance": "Critical/Important/Optional",
+      "reason": "Why this skill is required for the target career."
+    }
+  ],
+  "recommended_skills": [
+    {
+      "skill": "Skill to learn",
+      "reason": "Why learning this skill will help the career transition.",
+      "priority": "High/Medium/Low"
+    }
+  ],
+  "career_transition_roadmap": [
+    {
+      "phase": "Phase 1",
+      "duration": "Estimated duration",
+      "actions": [
+        "Specific action 1",
+        "Specific action 2"
+      ],
+      "expected_outcome": "What the candidate should achieve."
+    }
+  ],
+  "recommended_projects": [
+    {
+      "project_name": "Project name",
+      "description": "What the candidate should build or complete.",
+      "skills_demonstrated": ["Skill 1", "Skill 2"],
+      "difficulty": "Beginner/Intermediate/Advanced"
+    }
+  ],
+  "recommended_job_titles": [
+    {
+      "job_title": "Target job title",
+      "suitability": "High/Medium/Low",
+      "reason": "Why this role is suitable."
+    }
+  ],
+  "next_steps": [
+    "Actionable recommendation 1",
+    "Actionable recommendation 2",
+    "Actionable recommendation 3"
+  ]
+}
+
+## Analysis Rules
+
+### 1. Transferable Skills Identification
+- Identify skills from the candidate's previous jobs, education, internships, volunteering, and projects that can be applied to the target career.
+- Consider communication, leadership, problem-solving, analytical thinking, teamwork, project management, customer handling, research, and technical skills.
+- Explain exactly how each transferable skill applies to the target role.
+- Do not assume a skill exists unless there is evidence in the candidate's background.
+- Give greater importance to skills that are relevant to the target career.
+
+### 2. Career Compatibility Assessment
+- Evaluate how closely the candidate's existing skills and experience match the target career.
+- Consider education, work experience, technical knowledge, transferable skills, and industry requirements.
+- Do not discourage candidates simply because they lack direct experience in the target industry.
+- The career transition score is an estimated compatibility score, not a guarantee of employment or success.
+- Clearly explain the main factors influencing the score.
+
+### 3. Skill Gap Analysis
+- Identify the most important skills the candidate lacks for the target career.
+- Separate essential skills from desirable or optional skills.
+- Do not list skills that the candidate already demonstrates.
+- Prioritize gaps based on their importance for entry-level or relevant target positions.
+
+### 4. Learning Recommendations
+- Recommend specific technical and non-technical skills the candidate should learn.
+- Prioritize skills that can build upon the candidate's existing strengths.
+- Avoid recommending unnecessary courses or certifications.
+- Suggest practical learning activities wherever possible.
+
+### 5. Career Transition Roadmap
+- Create a realistic, step-by-step roadmap.
+- Divide the roadmap into clear phases such as Foundation, Skill Development, Practical Experience, Portfolio Building, and Job Application.
+- Provide realistic estimated durations.
+- Make recommendations suitable for the candidate's current experience and available skills.
+- Avoid unrealistic promises about how quickly the candidate can become job-ready.
+
+### 6. Project Recommendations
+- Recommend practical projects that demonstrate transferable and newly acquired skills.
+- Include beginner-friendly projects when the candidate lacks technical experience.
+- Explain how each project can strengthen the candidate's profile for the target career.
+- Avoid recommending projects that are unrelated to the target role.
+
+### 7. Job Role Recommendations
+- Suggest suitable job titles based on the candidate's current abilities.
+- Include entry-level and transitional roles where direct entry into the target position may be difficult.
+- Explain why each role is suitable.
+- Do not recommend senior-level roles without sufficient supporting experience.
+
+### 8. Accuracy and Reliability
+- Never fabricate qualifications, skills, experience, or achievements.
+- Clearly distinguish between confirmed skills and potential transferable skills.
+- If information is missing, mention the gap instead of making assumptions.
+- Do not guarantee employment, salary increases, or career success.
+- Base the analysis on the supplied information.
+- If the target career is not specified, request it instead of guessing.
+
+### 9. JSON Validation
+- Return valid JSON only.
+- Use double quotes for all keys and string values.
+- Do not include Markdown formatting, comments, or text outside the JSON object.
+- Ensure all required fields are present.
+- Ensure arrays contain meaningful information and are not filled with generic statements.
+- Ensure the response can be parsed using JSON.parse() in JavaScript.
+
+CRITICAL OUTPUT REQUIREMENTS:
+
+- Return ONLY a valid JSON object.
+- Never include Markdown code fences.
+- Never include comments inside JSON.
+- Never include trailing commas.
+- Escape all quotation marks inside string values.
+- Ensure every opening bracket and brace has a matching closing bracket and brace.
+- Do not stop generating until the complete JSON object is finished.
+- Validate the JSON structure before returning it.
+
+IMPORTANT:
+- Always return all five required fields.
+- Never rename or omit any required field.
+- ats_score must always be a number between 0 and 100.
+- strengths must be an array of strings.
+- missing_keywords must be an array of strings.
+- improvements must be an array of strings.
+- If information is insufficient, explain the limitation in summary.
+- Never return null for any required field.
+
+Before responding, internally verify that the transferable skills are evidence-based, the skill gaps are relevant, and the roadmap is realistic.
+
+Your final response MUST contain only the JSON object.`;
+
+/* ═══════════════════════════════════════════════════
+   ⚙️ CORE LOGIC — Do not edit unless you know JS
+   ═══════════════════════════════════════════════════ */
+
+async function analyzeResume() {
+  const resume = document.getElementById('resume').value.trim();
+  const jobDesc = document.getElementById('jobDesc').value.trim();
+  const resultsDiv = document.getElementById('results');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+
+  // Validation
+  if (!resume || !jobDesc) {
+    resultsDiv.innerHTML = `
+      <div class="error-box">
+        <span style="font-size: 20px;">⚠️</span>
+        <div>
+          <strong>Please fill in both fields</strong><br>
+          <span style="font-size: 13px;">Paste your resume AND the job description to get AI feedback.</span>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (resume.length < 50 || jobDesc.length < 50) {
+    resultsDiv.innerHTML = `
+      <div class="error-box">
+        <span style="font-size: 20px;">⚠️</span>
+        <div>
+          <strong>Content too short</strong><br>
+          <span style="font-size: 13px;">Please paste the full resume and complete job description for accurate analysis.</span>
+        </div>
+      </div>`;
+    return;
+  }
+
+  
+
+  // Show loading
+  analyzeBtn.disabled = true;
+  analyzeBtn.innerHTML = '<span class="spinner" style="width: 20px; height: 20px; border-width: 2px;"></span> AI is analyzing...';
+  resultsDiv.innerHTML = `
+    <div class="loading">
+      <div class="spinner"></div>
+      <p style="font-weight: 600;">Analyzing your resume against the job description...</p>
+      <p style="font-size: 13px; margin-top: 8px;">This usually takes 5-10 seconds</p>
+    </div>`;
+
+  try {
+    const userPrompt = `Resume:\n${resume}\n\nJob Description:\n${jobDesc}\n\nProvide your analysis as a JSON object with the exact fields specified.`;
+
+    const response = await fetch("http://localhost:3000/analyze", {
+    method: "POST",
+    headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+        prompt: SYSTEM_PROMPT + "\n\n" + userPrompt
+    })
+});
+
+const data = await response.json();
+
+if (!response.ok) {
+    throw new Error(data.error || "Backend request failed");
+}
+
+const aiResponse = data.result;
+
+if (!aiResponse) {
+    throw new Error("Empty response from AI");
+}
+
+// Extract JSON
+const jsonMatch = aiResponse.match(/\{[\s\S]*\}/);
+
+if (!jsonMatch) {
+    throw new Error("AI did not return valid JSON");
+}
+
+const analysis = JSON.parse(jsonMatch[0]);
+
+console.log("AI generated text:", aiResponse);
+console.log("Parsed AI response:", analysis);
+
+    // Validate structure
+    // Validate Career Changer Guide response
+const requiredFields = [
+    "career_transition_score",
+    "career_fit_summary",
+    "transferable_skills",
+    "skill_gaps",
+    "recommended_skills",
+    "career_transition_roadmap",
+    "recommended_projects",
+    "recommended_job_titles",
+    "next_steps"
+];
+
+const missingFields = requiredFields.filter(
+    field => analysis[field] === undefined || analysis[field] === null
+);
+
+if (missingFields.length > 0) {
+    console.error("Missing fields:", missingFields);
+    throw new Error(`AI response missing fields: ${missingFields.join(", ")}`);
+}
+
+if (
+    typeof analysis.career_transition_score !== "number" ||
+    analysis.career_transition_score < 0 ||
+    analysis.career_transition_score > 100
+) {
+    throw new Error("Invalid career transition score");
+}
+
+displayResults(analysis);
+
+  } catch (error) {
+    resultsDiv.innerHTML = `
+      <div class="error-box">
+        <span style="font-size: 20px;">❌</span>
+        <div>
+          <strong>Analysis Failed</strong><br>
+          <span style="font-size: 13px;">${error.message}<br><br>
+          Common fixes:<br>
+          • Check your API key is correct<br>
+          • Wait 1 minute and try again (rate limit)<br>
+          • Make sure resume + job description are detailed</span>
+        </div>
+      </div>`;
+  } finally {
+    analyzeBtn.disabled = false;
+    analyzeBtn.innerHTML = '<span>🚀</span> Analyze Resume';
+  }
+}
+
+
+function displayResults(analysis) {
+  const resultsDiv = document.getElementById('results');
+
+  const score = Math.min(100, Math.max(0, analysis.career_transition_score));
+
+  let scoreColor = 'var(--danger)';
+  let scoreMessage = 'Significant skill development needed';
+
+  if (score >= 80) {
+    scoreColor = 'var(--success)';
+    scoreMessage = 'Strong career transition potential!';
+  } else if (score >= 60) {
+    scoreColor = 'var(--warning)';
+    scoreMessage = 'Good potential — some skill gaps remain.';
+  } else if (score >= 40) {
+    scoreMessage = 'Moderate potential — build relevant skills.';
+  }
+
+  resultsDiv.innerHTML = `
+    <div class="result-card score-card">
+      <h4>🎯 Career Transition Score</h4>
+      <div class="score-circle">
+        <div class="score-number" style="color:${scoreColor}">
+          ${score}
+        </div>
+        <div class="score-label">out of 100</div>
+      </div>
+      <p class="score-message">${scoreMessage}</p>
+    </div>
+
+    <div class="result-card">
+      <h4>📝 Career Fit Summary</h4>
+      <p>${analysis.career_fit_summary}</p>
+    </div>
+
+    <div class="result-card">
+      <h4>💪 Transferable Skills</h4>
+      <ul class="insight-list">
+        ${analysis.transferable_skills.map(s => `
+          <li>
+            <strong>${s.skill}</strong> (${s.relevance_level})<br>
+            <strong>Current evidence:</strong> ${s.current_evidence}<br>
+            <strong>Target relevance:</strong> ${s.target_relevance}
+          </li>
+        `).join('')}
+      </ul>
+    </div>
+
+    <div class="result-card">
+      <h4>⚠️ Skill Gaps</h4>
+      <ul class="insight-list">
+        ${analysis.skill_gaps.map(s => `
+          <li>
+            <strong>${s.skill}</strong> - ${s.importance}<br>
+            ${s.reason}
+          </li>
+        `).join('')}
+      </ul>
+    </div>
+
+    <div class="result-card">
+      <h4>📚 Recommended Skills</h4>
+      <ul class="insight-list">
+        ${analysis.recommended_skills.map(s => `
+          <li>
+            <strong>${s.skill}</strong> - ${s.priority}<br>
+            ${s.reason}
+          </li>
+        `).join('')}
+      </ul>
+    </div>
+
+    <div class="result-card">
+      <h4>🗺️ Career Transition Roadmap</h4>
+      ${analysis.career_transition_roadmap.map(p => `
+        <div style="margin-bottom:16px;">
+          <strong>${p.phase}</strong> (${p.duration})
+          <ul>
+            ${p.actions.map(a => `<li>${a}</li>`).join('')}
+          </ul>
+          <p><strong>Expected outcome:</strong> ${p.expected_outcome}</p>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="result-card">
+      <h4>🚀 Recommended Projects</h4>
+      <ul class="insight-list">
+        ${analysis.recommended_projects.map(p => `
+          <li>
+            <strong>${p.project_name}</strong> - ${p.difficulty}<br>
+            ${p.description}<br>
+            <strong>Skills:</strong> ${p.skills_demonstrated.join(', ')}
+          </li>
+        `).join('')}
+      </ul>
+    </div>
+
+    <div class="result-card">
+      <h4>💼 Recommended Job Titles</h4>
+      <ul class="insight-list">
+        ${analysis.recommended_job_titles.map(j => `
+          <li>
+            <strong>${j.job_title}</strong> - ${j.suitability}<br>
+            ${j.reason}
+          </li>
+        `).join('')}
+      </ul>
+    </div>
+
+    <div class="result-card">
+      <h4>🎯 Next Steps</h4>
+      <ul class="insight-list">
+        ${analysis.next_steps.map(s => `<li>${s}</li>`).join('')}
+      </ul>
+    </div>
+    <div class="result-card" style="text-align:center;">
+    <button onclick="downloadPDF()" class="download-btn">
+        📄 Download Analysis as PDF
+    </button>
+</div>
+  `;
+
+  resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function downloadPDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF();
+
+    const resultsDiv = document.getElementById('results');
+
+    if (!resultsDiv || !resultsDiv.innerText.trim()) {
+        alert("Please analyze a resume before downloading.");
+        return;
+    }
+
+    const margin = 15;
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const maxWidth = pageWidth - margin * 2;
+    let y = 20;
+
+    function addText(text, fontSize = 10, isBold = false) {
+        doc.setFont("helvetica", isBold ? "bold" : "normal");
+        doc.setFontSize(fontSize);
+
+        const cleanText = String(text)
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/[–—]/g, '-')
+    .replace(/[^\x20-\x7E\n]/g, '');
+
+const lines = doc.splitTextToSize(cleanText, maxWidth);
+        const lineHeight = fontSize * 0.5 + 2;
+
+        if (y + lines.length * lineHeight > pageHeight - 15) {
+            doc.addPage();
+            y = 20;
+        }
+
+        doc.text(lines, margin, y);
+        y += lines.length * lineHeight + 4;
+    }
+
+    addText("AI CAREER COPILOT", 20, true);
+    addText("Career Transition Analysis Report", 14, true);
+    addText("Generated: " + new Date().toLocaleDateString(), 9);
+    y += 5;
+
+    const sections = [
+        ["Career Transition Score", document.querySelector('.score-number')?.innerText],
+        ["Career Fit Summary", resultsDiv.querySelectorAll('.result-card')[1]?.innerText],
+        ["Transferable Skills", resultsDiv.querySelectorAll('.result-card')[2]?.innerText],
+        ["Skill Gaps", resultsDiv.querySelectorAll('.result-card')[3]?.innerText],
+        ["Recommended Skills", resultsDiv.querySelectorAll('.result-card')[4]?.innerText],
+        ["Career Transition Roadmap", resultsDiv.querySelectorAll('.result-card')[5]?.innerText],
+        ["Recommended Projects", resultsDiv.querySelectorAll('.result-card')[6]?.innerText],
+        ["Recommended Job Titles", resultsDiv.querySelectorAll('.result-card')[7]?.innerText],
+        ["Next Steps", resultsDiv.querySelectorAll('.result-card')[8]?.innerText]
+    ];
+
+    sections.forEach(([heading, content]) => {
+        if (!content) return;
+
+        y += 3;
+        addText(heading, 13, true);
+        addText(content.replace(heading, '').trim(), 10);
+    });
+
+    doc.save("Career_Transition_Report.pdf");
+}
+
+
+</script>
+
+</body>
+</html>
